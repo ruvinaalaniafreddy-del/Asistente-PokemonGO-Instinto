@@ -1,4 +1,5 @@
 
+
 name: Crear APK - Asistente Instinto
 
 on:
@@ -15,6 +16,10 @@ jobs:
       - name: Descargar proyecto
         uses: actions/checkout@v4
 
+      - name: Descomprimir proyecto
+        run: |
+          unzip -q Asistente-PokemonGO-Instinto-Android.zip -d proyecto
+
       - name: Preparar Java
         uses: actions/setup-java@v4
         with:
@@ -23,14 +28,20 @@ jobs:
 
       - name: Preparar Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
 
       - name: Compilar APK
-        run: gradle --no-daemon assembleDebug
+        run: |
+          SETTINGS=$(find proyecto -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)
+          if [ -z "$SETTINGS" ]; then
+            echo "No se encontró settings.gradle dentro del ZIP"
+            exit 1
+          fi
+          cd "$(dirname "$SETTINGS")"
+          gradle --no-daemon assembleDebug
 
       - name: Guardar APK
         uses: actions/upload-artifact@v4
         with:
           name: Asistente-PokemonGO-Instinto-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: proyecto/**/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
